@@ -1,11 +1,14 @@
 import { useGSAP } from '@gsap/react'
 import gsap from "gsap"
 import { ScrollTrigger, SplitText } from 'gsap/all'
-import React from 'react'
+import React, { useRef } from 'react'
+import { useMediaQuery } from 'react-responsive';
 
 gsap.registerPlugin(ScrollTrigger);
 
 const Hero = () => {
+    const videoRef = useRef()
+    const isMobile = useMediaQuery({maxWidth:767})
     useGSAP(()=>{
         const heroSplit = new SplitText('.title',{type:'chars, words' , })
         const paragraphSplit = new SplitText('.subtitle',{type:'lines' , })
@@ -15,15 +18,33 @@ const Hero = () => {
         gsap.from(heroSplit.chars ,{yPercent:100,duration:1.8,ease:"expo.out",stagger:0.06})
         gsap.from(paragraphSplit.lines,{yPercent:100,duration:1.8,opacity:0,ease:"expo.out",delay:1,stagger:0.06})
         gsap.timeline({
-            scrollTrigger: {              // 👈 should be lowercase "scrollTrigger"
-                trigger: "#hero",
-                start: "top top",           // animation starts when #hero top hits viewport top
-                end: "bottom top",          // ends when #hero bottom hits viewport top
-                scrub: true                 // smooth scrubbing linked to scroll
+            scrollTrigger: {              
+                trigger: "video",
+                start: "top top",           
+                end: "bottom top",          
+                scrub: true                
             }
             })
-            .to('.right-leaf', { y: 200 }, 0)   // both start at the same time (0)
-            .to('.left-leaf', { y: -200 }, 0);
+        .to('.right-leaf', { y: 200 }, 0)   
+        .to('.left-leaf', { y: -200 }, 0);
+        
+        const startValue = isMobile ? "top 50%" : "center 60%";
+        const endValue = isMobile ? "120% top" : "bottom top";
+        
+        const tl = gsap.timeline({
+            scrollTrigger:{
+                trigger:"video",
+                start: startValue,
+                end: endValue,
+                scrub:0.5,
+                pin:true,
+            }
+        })
+
+        videoRef.current.onloadedmetadata = () =>{
+            
+            tl.to(videoRef.current , {currentTime:videoRef.current.duration})
+        }
         },[])
   return (
     <>
@@ -46,6 +67,11 @@ const Hero = () => {
                 </div>
             </div>
         </section>
+        <div className='video absolute inset-0'>
+            <video
+            ref={videoRef}
+             src='/videos/output.mp4' muted playsInline preload='auto'/>
+        </div>
     </>
   )
 }
